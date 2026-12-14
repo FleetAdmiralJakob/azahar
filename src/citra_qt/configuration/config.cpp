@@ -732,6 +732,7 @@ void QtConfig::ReadRendererValues() {
     ReadGlobalSetting(Settings::values.async_presentation);
     ReadGlobalSetting(Settings::values.use_hw_shader);
     ReadGlobalSetting(Settings::values.shaders_accurate_mul);
+    ReadGlobalSetting(Settings::values.shaders_fast_precision);
     ReadGlobalSetting(Settings::values.use_disk_shader_cache);
     ReadGlobalSetting(Settings::values.use_vsync);
     ReadGlobalSetting(Settings::values.use_limit_frames_ahead_of_gpu);
@@ -1296,6 +1297,7 @@ void QtConfig::SaveRendererValues() {
     WriteGlobalSetting(Settings::values.async_presentation);
     WriteGlobalSetting(Settings::values.use_hw_shader);
     WriteGlobalSetting(Settings::values.shaders_accurate_mul);
+    WriteGlobalSetting(Settings::values.shaders_fast_precision);
     WriteGlobalSetting(Settings::values.use_disk_shader_cache);
     WriteGlobalSetting(Settings::values.use_vsync);
     WriteGlobalSetting(Settings::values.use_limit_frames_ahead_of_gpu);
