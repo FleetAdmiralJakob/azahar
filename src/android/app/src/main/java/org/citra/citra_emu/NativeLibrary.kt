@@ -218,6 +218,18 @@ object NativeLibrary {
      */
     external fun updateFramebuffer(isPortrait: Boolean)
 
+    external fun setEmulationBackground(
+        pixels: java.nio.ByteBuffer,
+        width: Int,
+        height: Int,
+        fit: Int,
+        zoom: Float,
+        offsetX: Float,
+        offsetY: Float
+    )
+
+    external fun clearEmulationBackground()
+
     /**
      * Swaps the top and bottom screens.
      */

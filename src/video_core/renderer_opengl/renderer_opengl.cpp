@@ -677,6 +677,56 @@ void RendererOpenGL::DrawSingleScreenStereo(const ScreenInfo& screen_info_l,
     state.Apply();
 }
 
+void RendererOpenGL::DrawBackground(const Layout::FramebufferLayout& layout, bool flipped) {
+    auto image = render_window.GetBackgroundImage();
+    const bool changed = image != background;
+    if (changed) {
+        background_texture.Release();
+        background = std::move(image);
+    }
+    if (!background) {
+        return;
+    }
+    if (!background_shader.handle) {
+        std::string fragment = fragment_shader_precision_OES;
+        fragment += HostShaders::OPENGL_PRESENT_FRAG;
+        background_shader.Create(HostShaders::OPENGL_PRESENT_VERT, fragment);
+    }
+    if (changed) {
+        background_texture.Create();
+    }
+    state.draw.shader_program = background_shader.handle;
+    state.texture_units[0].texture_2d = background_texture.handle;
+    state.texture_units[0].sampler = 0;
+    state.Apply();
+    if (changed) {
+        const auto wrap = background->fit == Frontend::BackgroundFit::Tile ? GL_REPEAT
+                                                                           : GL_CLAMP_TO_EDGE;
+        glActiveTexture(GL_TEXTURE0);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, background->width, background->height, 0,
+                     GL_RGBA, GL_UNSIGNED_BYTE, background->pixels.data());
+    }
+    const auto matrix = MakeOrthographicMatrix(layout.width, layout.height, flipped);
+    glUniformMatrix3x2fv(glGetUniformLocation(background_shader.handle, "modelview_matrix"), 1,
+                         GL_FALSE, matrix.data());
+    const auto p = background->Place(layout.width, layout.height);
+    const std::array vertices = {
+        ScreenRectVertex(p.x, p.y, p.u0, p.v0),
+        ScreenRectVertex(p.x + p.width, p.y, p.u1, p.v0),
+        ScreenRectVertex(p.x, p.y + p.height, p.u0, p.v1),
+        ScreenRectVertex(p.x + p.width, p.y + p.height, p.u1, p.v1),
+    };
+    glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices.data());
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    state.texture_units[0].texture_2d = 0;
+    state.draw.shader_program = shader.handle;
+    state.Apply();
+}
+
 /**
  * Draws the emulated screens to the emulator window.
  */
@@ -701,6 +751,7 @@ void RendererOpenGL::DrawScreens(const Layout::FramebufferLayout& layout, bool f
     if (render_window.NeedsClearing()) {
         glClear(GL_COLOR_BUFFER_BIT);
     }
+    DrawBackground(layout, flipped);
 
     // Set projection matrix
     std::array<GLfloat, 3 * 2> ortho_matrix =

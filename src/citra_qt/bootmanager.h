@@ -128,6 +128,7 @@ public:
     void MakeCurrent() override;
     void DoneCurrent() override;
     void PollEvents() override;
+    std::shared_ptr<const Frontend::BackgroundImage> GetBackgroundImage() const override;
     std::unique_ptr<Frontend::GraphicsContext> CreateSharedContext() const override;
 
     void BackupGeometry();

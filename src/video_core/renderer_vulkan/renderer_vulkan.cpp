@@ -186,6 +186,7 @@ void RendererVulkan::PrepareRendertarget() {
 }
 
 void RendererVulkan::PrepareDraw(Frame* frame, const Layout::FramebufferLayout& layout) {
+    UpdateBackground();
     const auto sampler = present_samplers[!Settings::values.filter_mode.GetValue()];
     const auto present_set = present_heap.Commit();
     for (u32 index = 0; index < screen_infos.size(); index++) {
@@ -194,9 +195,8 @@ void RendererVulkan::PrepareDraw(Frame* frame, const Layout::FramebufferLayout& 
     }
 
     renderpass_cache.EndRendering();
-    scheduler.Record([this, layout, frame, present_set,
-                      renderpass = main_present_window.Renderpass(),
-                      index = current_pipeline](vk::CommandBuffer cmdbuf) {
+    scheduler.Record([this, layout, frame,
+                      renderpass = main_present_window.Renderpass()](vk::CommandBuffer cmdbuf) {
         const vk::Viewport viewport = {
             .x = 0.0f,
             .y = 0.0f,
@@ -215,7 +215,6 @@ void RendererVulkan::PrepareDraw(Frame* frame, const Layout::FramebufferLayout& 
         cmdbuf.setScissor(0, scissor);
 
         const vk::ClearValue clear{.color = clear_color};
-        const vk::PipelineLayout layout{*present_pipeline_layout};
         const vk::RenderPassBeginInfo renderpass_begin_info = {
             .renderPass = renderpass,
             .framebuffer = frame->framebuffer,
@@ -229,8 +228,16 @@ void RendererVulkan::PrepareDraw(Frame* frame, const Layout::FramebufferLayout& 
         };
 
         cmdbuf.beginRenderPass(renderpass_begin_info, vk::SubpassContents::eInline);
+    });
+
+    ApplySecondLayerOpacity(1.0f);
+    if (background_texture) {
+        DrawBackground(layout);
+    }
+    scheduler.Record([this, present_set, index = current_pipeline](vk::CommandBuffer cmdbuf) {
         cmdbuf.bindPipeline(vk::PipelineBindPoint::eGraphics, present_pipelines[index]);
-        cmdbuf.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, layout, 0, present_set, {});
+        cmdbuf.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, *present_pipeline_layout, 0,
+                                  present_set, {});
     });
 }
 
@@ -312,7 +319,9 @@ void RendererVulkan::CompileShaders() {
         Compile(HostShaders::VULKAN_CURSOR_FRAG, vk::ShaderStageFlagBits::eFragment, device);
 
     for (std::size_t i = 0; i < present_samplers.size(); i++) {
-        const bool linear = i == 0;
+        const bool linear = i != 1;
+        const auto address = i == 2 ? vk::SamplerAddressMode::eRepeat
+                                    : vk::SamplerAddressMode::eClampToEdge;
         const vk::Filter filter_mode = linear ? vk::Filter::eLinear : vk::Filter::eNearest;
         const vk::SamplerMipmapMode mipmap_mode =
             linear ? vk::SamplerMipmapMode::eLinear : vk::SamplerMipmapMode::eNearest;
@@ -320,8 +329,8 @@ void RendererVulkan::CompileShaders() {
             .magFilter = filter_mode,
             .minFilter = filter_mode,
             .mipmapMode = mipmap_mode,
-            .addressModeU = vk::SamplerAddressMode::eClampToEdge,
-            .addressModeV = vk::SamplerAddressMode::eClampToEdge,
+            .addressModeU = address,
+            .addressModeV = address,
             .anisotropyEnable = VK_FALSE,
             .maxAnisotropy = 1.0f,
             .compareEnable = false,
@@ -1011,6 +1020,65 @@ void RendererVulkan::DrawBottomScreen(const Layout::FramebufferLayout& layout,
     }
 }
 
+void RendererVulkan::UpdateBackground() {
+    auto image = render_window.GetBackgroundImage();
+    if (image == background) {
+        return;
+    }
+    if (background_texture) {
+        // Previously submitted frames can still reference this image.
+        renderpass_cache.EndRendering();
+        scheduler.Finish();
+        background_texture.reset();
+    }
+    background = std::move(image);
+    if (!background) {
+        return;
+    }
+
+    auto& runtime = rasterizer.GetTextureRuntime();
+    VideoCore::SurfaceParams params;
+    params.width = background->width;
+    params.height = background->height;
+    params.pixel_format = VideoCore::PixelFormat::RGBA8;
+    params.UpdateParams();
+    background_texture.emplace(runtime, params);
+    const auto staging = runtime.FindStaging(params.size, true);
+    std::memcpy(staging.mapped.data(), background->pixels.data(), params.size);
+    background_texture->Upload({staging.offset, staging.size, params.GetRect(), 0}, staging);
+}
+
+void RendererVulkan::DrawBackground(const Layout::FramebufferLayout& layout) {
+    const auto p = background->Place(layout.width, layout.height);
+    const std::array vertices = {
+        ScreenRectVertex(p.x, p.y, p.u0, p.v0),
+        ScreenRectVertex(p.x + p.width, p.y, p.u1, p.v0),
+        ScreenRectVertex(p.x, p.y + p.height, p.u0, p.v1),
+        ScreenRectVertex(p.x + p.width, p.y + p.height, p.u1, p.v1),
+    };
+    auto [data, offset, invalidate] = vertex_buffer.Map(sizeof(vertices), 16);
+    std::memcpy(data, vertices.data(), sizeof(vertices));
+    vertex_buffer.Commit(sizeof(vertices));
+
+    // Use the ordinary 2D pipeline even when the game is stereoscopic.
+    const auto set = present_heap.Commit();
+    const auto sampler = present_samplers[background->fit == Frontend::BackgroundFit::Tile ? 2 : 0];
+    for (u8 i = 0; i < screen_infos.size(); ++i) {
+        update_queue.AddImageSampler(set, 0, i, background_texture->ImageView(), sampler);
+    }
+    const PresentUniformData info{.modelview = MakeOrthographicMatrix(layout.width, layout.height)};
+    scheduler.Record([this, set, offset = offset, info](vk::CommandBuffer cmdbuf) {
+        cmdbuf.bindPipeline(vk::PipelineBindPoint::eGraphics, present_pipelines[0]);
+        cmdbuf.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, *present_pipeline_layout, 0,
+                                  set, {});
+        cmdbuf.pushConstants(*present_pipeline_layout,
+                             vk::ShaderStageFlagBits::eFragment | vk::ShaderStageFlagBits::eVertex,
+                             0, sizeof(info), &info);
+        cmdbuf.bindVertexBuffers(0, vertex_buffer.Handle(), {0});
+        cmdbuf.draw(4, 1, offset / sizeof(ScreenRectVertex), 0);
+    });
+}
+
 void RendererVulkan::DrawScreens(Frame* frame, const Layout::FramebufferLayout& layout,
                                  bool flipped) {
     if (settings.bg_color_update_requested.exchange(false)) {
@@ -1029,9 +1097,6 @@ void RendererVulkan::DrawScreens(Frame* frame, const Layout::FramebufferLayout& 
     draw_info.modelview = MakeOrthographicMatrix(layout.width, layout.height);
 
     draw_info.layer = 0;
-
-    // Apply the initial default opacity value; Needed to avoid flickering
-    ApplySecondLayerOpacity(1.0f);
 
     if (!Settings::values.swap_screen.GetValue()) {
         DrawTopScreen(layout, top_screen);

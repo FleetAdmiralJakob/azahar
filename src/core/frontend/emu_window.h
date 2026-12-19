@@ -30,6 +30,7 @@ enum class WindowSystemType : u8 {
     LibRetro,
 };
 
+struct BackgroundImage;
 struct Frame;
 /**
  * For smooth Vsync rendering, we want to always present the latest frame that the core generates,
@@ -167,6 +168,11 @@ public:
 
     /// Polls window events
     virtual void PollEvents() = 0;
+
+    /// A null image keeps the normal solid clear color.
+    virtual std::shared_ptr<const BackgroundImage> GetBackgroundImage() const {
+        return {};
+    }
 
     /**
      * Returns a GraphicsContext that the frontend provides that is shared with the emu window. This

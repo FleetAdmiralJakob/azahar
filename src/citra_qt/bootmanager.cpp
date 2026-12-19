@@ -10,6 +10,7 @@
 #include <QMessageBox>
 #include <QPainter>
 #include <QWindow>
+#include "citra_qt/background.h"
 #include "citra_qt/bootmanager.h"
 #include "citra_qt/citra_qt.h"
 #include "citra_qt/util/util.h"
@@ -415,6 +416,13 @@ struct SoftwareRenderWidget : public RenderWidget {
         painter.fillRect(rect(), qRgb(Settings::values.bg_red.GetValue() * 255,
                                       Settings::values.bg_green.GetValue() * 255,
                                       Settings::values.bg_blue.GetValue() * 255));
+        if (const auto image = Background::Current()) {
+            const QImage texture(image->pixels.data(), image->width, image->height,
+                                 QImage::Format_RGBA8888);
+            painter.save();
+            Background::Paint(painter, size(), *image, texture);
+            painter.restore();
+        }
         draw_screen(ScreenId::TopLeft);
         draw_screen(ScreenId::Bottom);
 
@@ -512,6 +520,10 @@ void GRenderWindow::MakeCurrent() {
 
 void GRenderWindow::DoneCurrent() {
     main_context->DoneCurrent();
+}
+
+std::shared_ptr<const Frontend::BackgroundImage> GRenderWindow::GetBackgroundImage() const {
+    return Background::Current();
 }
 
 void GRenderWindow::PollEvents() {

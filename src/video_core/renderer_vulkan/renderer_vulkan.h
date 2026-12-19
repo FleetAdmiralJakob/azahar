@@ -6,6 +6,7 @@
 
 #include "common/common_types.h"
 #include "common/math_util.h"
+#include "core/frontend/background.h"
 #include "video_core/renderer_base.h"
 #ifdef HAVE_LIBRETRO
 #include "citra_libretro/libretro_vk.h"
@@ -112,6 +113,8 @@ private:
                                 float h, Layout::DisplayOrientation orientation);
 
     void ApplySecondLayerOpacity(float alpha);
+    void UpdateBackground();
+    void DrawBackground(const Layout::FramebufferLayout& layout);
 
     void DrawCursor(const Layout::FramebufferLayout& layout);
 
@@ -139,7 +142,9 @@ private:
     vk::UniquePipelineLayout present_pipeline_layout;
     std::array<vk::Pipeline, PRESENT_PIPELINES> present_pipelines;
     std::array<vk::ShaderModule, PRESENT_PIPELINES> present_shaders;
-    std::array<vk::Sampler, 2> present_samplers;
+    std::array<vk::Sampler, 3> present_samplers;
+    std::shared_ptr<const Frontend::BackgroundImage> background;
+    std::optional<Surface> background_texture;
     vk::ShaderModule present_vertex_shader;
     u32 current_pipeline = 0;
 

@@ -324,17 +324,30 @@
              <item>
               <widget class="QLabel" name="bg_label">
                <property name="text">
-                <string>Background Color</string>
+                <string>Background</string>
                </property>
               </widget>
              </item>
              <item>
               <widget class="QPushButton" name="bg_button">
+               <property name="toolTip">
+                <string>Choose the base color</string>
+               </property>
                <property name="maximumSize">
                 <size>
                  <width>40</width>
                  <height>16777215</height>
                 </size>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QPushButton" name="customize_background">
+               <property name="text">
+                <string>Customize…</string>
+               </property>
+               <property name="toolTip">
+                <string>Choose a picture, gradient, or solid color behind the screens.</string>
                </property>
               </widget>
              </item>

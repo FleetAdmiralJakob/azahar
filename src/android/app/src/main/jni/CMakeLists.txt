@@ -5,6 +5,8 @@ add_library(citra-android SHARED
     applets/mii_selector.h
     applets/swkbd.cpp
     applets/swkbd.h
+    background.cpp
+    background.h
     input_manager.cpp
     input_manager.h
     camera/ndk_camera.cpp

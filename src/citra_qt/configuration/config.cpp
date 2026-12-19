@@ -289,6 +289,10 @@ void QtConfig::ReadValues() {
     ReadCoreValues();
     ReadRendererValues();
     ReadLayoutValues();
+    if (global) {
+        // The background texture is composited over the renderer's base color.
+        UISettings::values.background.Read(*qt_config);
+    }
     ReadAudioValues();
     ReadSystemValues();
     ReadUtilityValues();
@@ -955,6 +959,9 @@ void QtConfig::SaveValues() {
     SaveUIValues();
     SaveCoreValues();
     SaveRendererValues();
+    if (global) {
+        UISettings::values.background.Write(*qt_config);
+    }
     SaveLayoutValues();
     SaveAudioValues();
     SaveSystemValues();

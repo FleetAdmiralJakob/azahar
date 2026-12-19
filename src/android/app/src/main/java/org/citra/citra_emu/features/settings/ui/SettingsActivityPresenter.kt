@@ -9,6 +9,7 @@ import android.os.Bundle
 import androidx.documentfile.provider.DocumentFile
 import org.citra.citra_emu.CitraApplication
 import org.citra.citra_emu.NativeLibrary
+import org.citra.citra_emu.activities.EmulationActivity
 import org.citra.citra_emu.features.settings.model.BooleanSetting
 import org.citra.citra_emu.features.settings.model.CitraSettings
 import org.citra.citra_emu.features.settings.model.SettingsViewModel
@@ -132,6 +133,7 @@ class SettingsActivityPresenter(
 
     fun applyChangedSettings() {
         NativeLibrary.updateFramebuffer(NativeLibrary.isPortraitMode())
+        EmulationActivity.refreshBackground()
         updateAndroidImageVisibility()
         TurboHelper.reloadTurbo(false) // TODO: Can this go somewhere else? -OS
     }

@@ -12,6 +12,7 @@ import android.view.ViewGroup.MarginLayoutParams
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -24,9 +25,12 @@ import org.citra.citra_emu.NativeLibrary
 import org.citra.citra_emu.R
 import org.citra.citra_emu.databinding.ActivitySettingsBinding
 import org.citra.citra_emu.features.settings.model.CitraSettings
+import org.citra.citra_emu.features.settings.model.IntSetting
 import org.citra.citra_emu.features.settings.model.SettingsViewModel
+import org.citra.citra_emu.features.settings.model.StringSetting
 import org.citra.citra_emu.features.settings.utils.SettingsFile
 import org.citra.citra_emu.utils.InsetsHelper
+import org.citra.citra_emu.utils.Log
 import org.citra.citra_emu.utils.RefreshRateUtil
 import org.citra.citra_emu.utils.SystemSaveGame
 import org.citra.citra_emu.utils.ThemeUtil
@@ -37,6 +41,27 @@ class SettingsActivity :
     private lateinit var binding: ActivitySettingsBinding
     val settingsViewModel: SettingsViewModel by viewModels()
     private val presenter by lazy { SettingsActivityPresenter(this, settingsViewModel) }
+    private val backgroundImageLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            try {
+                contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (e: SecurityException) {
+                Log.error(
+                    "[SettingsActivity] Cannot persist background URI permission: ${e.message}"
+                )
+                showToastMessage(getString(R.string.background_uri_permission_error), true)
+            }
+            editingSettings.setBySettingsContext(StringSetting.BACKGROUND_PATH, uri.toString())
+            editingSettings.setBySettingsContext(IntSetting.BACKGROUND_MODE, 2)
+            onSettingChanged()
+            settingsFragment?.loadSettingsList()
+        }
+    }
 
     // the activity will work with the fresh Settings() object created and stored in the viewmodel
     override val editingSettings: CitraSettings get() = settingsViewModel.editingSettings
@@ -243,6 +268,10 @@ class SettingsActivity :
         showToastMessage(getString(R.string.settings_reset), true)
         presenter.applyChangedSettings()
         finish()
+    }
+
+    fun chooseBackgroundImage() {
+        backgroundImageLauncher.launch(arrayOf("image/*"))
     }
 
     fun setToolbarTitle(title: String) {

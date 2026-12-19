@@ -25,6 +25,24 @@ enum class FloatSetting(
     BACKGROUND_RED(SettingKeys.bg_red(), CitraSettings.SECTION_RENDERER, 0f, 255),
     BACKGROUND_BLUE(SettingKeys.bg_blue(), CitraSettings.SECTION_RENDERER, 0f, 255),
     BACKGROUND_GREEN(SettingKeys.bg_green(), CitraSettings.SECTION_RENDERER, 0f, 255),
+    BACKGROUND_END_RED(
+        SettingKeys.background_end_red(),
+        CitraSettings.SECTION_BACKGROUND,
+        55f,
+        255
+    ),
+    BACKGROUND_END_GREEN(
+        SettingKeys.background_end_green(),
+        CitraSettings.SECTION_BACKGROUND,
+        96f,
+        255
+    ),
+    BACKGROUND_END_BLUE(
+        SettingKeys.background_end_blue(),
+        CitraSettings.SECTION_BACKGROUND,
+        180f,
+        255
+    ),
     AUDIO_VOLUME(SettingKeys.volume(), CitraSettings.SECTION_AUDIO, 100f, 100);
 
     // valueFromString reads raw setting from file, scales up for UI

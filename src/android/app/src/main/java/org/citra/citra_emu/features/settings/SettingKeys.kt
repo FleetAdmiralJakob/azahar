@@ -153,6 +153,19 @@ object SettingKeys {
     external fun performance_overlay_position(): String
     external fun enable_secondary_display(): String
     external fun combo_button_buttons(): String
+    external fun background_mode(): String
+    external fun background_end_red(): String
+    external fun background_end_green(): String
+    external fun background_end_blue(): String
+    external fun background_angle(): String
+    external fun background_path(): String
+    external fun background_fit(): String
+    external fun background_zoom(): String
+    external fun background_x(): String
+    external fun background_y(): String
+    external fun background_opacity(): String
+    external fun background_rotation(): String
+    external fun background_mirror(): String
 
     // Inputs
     external fun button_a(): String

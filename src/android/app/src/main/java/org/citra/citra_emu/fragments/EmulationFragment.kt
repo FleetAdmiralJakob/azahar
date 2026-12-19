@@ -520,6 +520,7 @@ class EmulationFragment :
     override fun onResume() {
         super.onResume()
         if (!::emulationState.isInitialized) return
+        binding.surfaceInputOverlay.refreshSkin()
         if (NativeLibrary.isRunning()) {
             emulationState.unpause()
 

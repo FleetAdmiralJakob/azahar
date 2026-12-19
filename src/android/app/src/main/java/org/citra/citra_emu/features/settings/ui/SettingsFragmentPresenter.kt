@@ -115,6 +115,8 @@ class SettingsFragmentPresenter(
 
             CitraSettings.SECTION_LAYOUT -> addLayoutSettings(sl)
 
+            CitraSettings.SECTION_BACKGROUND -> addBackgroundSettings(sl)
+
             CitraSettings.SECTION_NETWORK -> addNetworkSettings(sl)
 
             CitraSettings.SECTION_AUDIO -> addAudioSettings(sl)
@@ -1391,41 +1393,12 @@ class SettingsFragmentPresenter(
                             ScreenLayout.CUSTOM_LAYOUT.int
                 )
             )
-            add(HeaderSetting(R.string.bg_color, R.string.bg_color_description))
             add(
-                SliderSetting(
-                    editingSettings,
-                    FloatSetting.BACKGROUND_RED,
-                    R.string.bg_red,
-                    0,
-                    0,
-                    255,
-                    "",
-                    decimals = 0
-                )
-            )
-            add(
-                SliderSetting(
-                    editingSettings,
-                    FloatSetting.BACKGROUND_GREEN,
-                    R.string.bg_green,
-                    0,
-                    0,
-                    255,
-                    "",
-                    decimals = 0
-                )
-            )
-            add(
-                SliderSetting(
-                    editingSettings,
-                    FloatSetting.BACKGROUND_BLUE,
-                    R.string.bg_blue,
-                    0,
-                    0,
-                    255,
-                    "",
-                    decimals = 0
+                SubmenuSetting(
+                    R.string.preferences_background,
+                    R.string.background_customize_description,
+                    R.drawable.ic_palette,
+                    CitraSettings.SECTION_BACKGROUND
                 )
             )
             add(
@@ -1450,6 +1423,235 @@ class SettingsFragmentPresenter(
                     0,
                     R.drawable.ic_portrait_fit_screen,
                     CitraSettings.SECTION_CUSTOM_PORTRAIT
+                )
+            )
+        }
+    }
+
+    private fun addBackgroundSettings(sl: ArrayList<SettingsItem>) {
+        setSectionTitle(R.string.preferences_background)
+        val mode = editingSettings.get(IntSetting.BACKGROUND_MODE)
+        val gradientEnabled = mode == 1
+        val imageEnabled = mode >= 2
+
+        fun addColor(setting: FloatSetting, title: Int, enabled: Boolean = true) {
+            sl.add(
+                SliderSetting(
+                    editingSettings,
+                    setting,
+                    title,
+                    0,
+                    0,
+                    255,
+                    "",
+                    setting.key,
+                    setting.defaultValue,
+                    decimals = 0,
+                    isEnabled = enabled
+                )
+            )
+        }
+
+        sl.apply {
+            add(
+                SingleChoiceSetting(
+                    editingSettings,
+                    IntSetting.BACKGROUND_MODE,
+                    R.string.background_type,
+                    R.string.background_customize_description,
+                    R.array.backgroundModes,
+                    R.array.backgroundModeValues,
+                    IntSetting.BACKGROUND_MODE.key,
+                    IntSetting.BACKGROUND_MODE.defaultValue
+                )
+            )
+
+            add(HeaderSetting(R.string.background_base_colors, R.string.bg_color_description))
+            addColor(FloatSetting.BACKGROUND_RED, R.string.bg_red)
+            addColor(FloatSetting.BACKGROUND_GREEN, R.string.bg_green)
+            addColor(FloatSetting.BACKGROUND_BLUE, R.string.bg_blue)
+
+            add(HeaderSetting(R.string.background_gradient_colors))
+            addColor(FloatSetting.BACKGROUND_END_RED, R.string.background_end_red, gradientEnabled)
+            addColor(
+                FloatSetting.BACKGROUND_END_GREEN,
+                R.string.background_end_green,
+                gradientEnabled
+            )
+            addColor(
+                FloatSetting.BACKGROUND_END_BLUE,
+                R.string.background_end_blue,
+                gradientEnabled
+            )
+            add(
+                SliderSetting(
+                    editingSettings,
+                    IntSetting.BACKGROUND_ANGLE,
+                    R.string.background_angle,
+                    0,
+                    0,
+                    359,
+                    "°",
+                    IntSetting.BACKGROUND_ANGLE.key,
+                    IntSetting.BACKGROUND_ANGLE.defaultValue.toFloat(),
+                    decimals = 0,
+                    isEnabled = gradientEnabled
+                )
+            )
+
+            add(HeaderSetting(R.string.background_image))
+            add(
+                RunnableSetting(
+                    R.string.background_choose_image,
+                    R.string.background_choose_image_description,
+                    true,
+                    R.drawable.ic_folder,
+                    { settingsActivity.chooseBackgroundImage() },
+                    {
+                        val path = editingSettings.get(StringSetting.BACKGROUND_PATH)
+                        if (path.isEmpty()) {
+                            settingsActivity.getString(R.string.background_no_image)
+                        } else {
+                            path.substringAfterLast('/')
+                        }
+                    }
+                )
+            )
+            add(
+                SingleChoiceSetting(
+                    editingSettings,
+                    IntSetting.BACKGROUND_FIT,
+                    R.string.background_sizing,
+                    0,
+                    R.array.backgroundFits,
+                    R.array.backgroundFitValues,
+                    IntSetting.BACKGROUND_FIT.key,
+                    IntSetting.BACKGROUND_FIT.defaultValue,
+                    isEnabled = imageEnabled
+                )
+            )
+            add(
+                SliderSetting(
+                    editingSettings,
+                    IntSetting.BACKGROUND_ZOOM,
+                    R.string.background_zoom,
+                    0,
+                    5,
+                    500,
+                    "%",
+                    IntSetting.BACKGROUND_ZOOM.key,
+                    IntSetting.BACKGROUND_ZOOM.defaultValue.toFloat(),
+                    decimals = 0,
+                    isEnabled = imageEnabled
+                )
+            )
+            add(
+                SliderSetting(
+                    editingSettings,
+                    IntSetting.BACKGROUND_OPACITY,
+                    R.string.background_opacity,
+                    0,
+                    0,
+                    100,
+                    "%",
+                    IntSetting.BACKGROUND_OPACITY.key,
+                    IntSetting.BACKGROUND_OPACITY.defaultValue.toFloat(),
+                    decimals = 0,
+                    isEnabled = imageEnabled
+                )
+            )
+            add(
+                SliderSetting(
+                    editingSettings,
+                    IntSetting.BACKGROUND_X,
+                    R.string.background_x,
+                    0,
+                    -500,
+                    500,
+                    "%",
+                    IntSetting.BACKGROUND_X.key,
+                    IntSetting.BACKGROUND_X.defaultValue.toFloat(),
+                    decimals = 0,
+                    isEnabled = imageEnabled
+                )
+            )
+            add(
+                SliderSetting(
+                    editingSettings,
+                    IntSetting.BACKGROUND_Y,
+                    R.string.background_y,
+                    0,
+                    -500,
+                    500,
+                    "%",
+                    IntSetting.BACKGROUND_Y.key,
+                    IntSetting.BACKGROUND_Y.defaultValue.toFloat(),
+                    decimals = 0,
+                    isEnabled = imageEnabled
+                )
+            )
+            add(
+                SingleChoiceSetting(
+                    editingSettings,
+                    IntSetting.BACKGROUND_ROTATION,
+                    R.string.background_rotation,
+                    0,
+                    R.array.backgroundRotations,
+                    R.array.backgroundRotationValues,
+                    IntSetting.BACKGROUND_ROTATION.key,
+                    IntSetting.BACKGROUND_ROTATION.defaultValue,
+                    isEnabled = imageEnabled
+                )
+            )
+            add(
+                SwitchSetting(
+                    editingSettings,
+                    BooleanSetting.BACKGROUND_MIRROR,
+                    R.string.background_mirror,
+                    0,
+                    BooleanSetting.BACKGROUND_MIRROR.key,
+                    BooleanSetting.BACKGROUND_MIRROR.defaultValue,
+                    isEnabled = imageEnabled
+                )
+            )
+            add(
+                RunnableSetting(
+                    R.string.background_reset,
+                    R.string.background_reset_description,
+                    true,
+                    R.drawable.ic_restore,
+                    {
+                        editingSettings.setBySettingsContext(
+                            IntSetting.BACKGROUND_FIT,
+                            IntSetting.BACKGROUND_FIT.defaultValue
+                        )
+                        editingSettings.setBySettingsContext(
+                            IntSetting.BACKGROUND_ZOOM,
+                            IntSetting.BACKGROUND_ZOOM.defaultValue
+                        )
+                        editingSettings.setBySettingsContext(
+                            IntSetting.BACKGROUND_OPACITY,
+                            IntSetting.BACKGROUND_OPACITY.defaultValue
+                        )
+                        editingSettings.setBySettingsContext(
+                            IntSetting.BACKGROUND_X,
+                            IntSetting.BACKGROUND_X.defaultValue
+                        )
+                        editingSettings.setBySettingsContext(
+                            IntSetting.BACKGROUND_Y,
+                            IntSetting.BACKGROUND_Y.defaultValue
+                        )
+                        editingSettings.setBySettingsContext(
+                            IntSetting.BACKGROUND_ROTATION,
+                            IntSetting.BACKGROUND_ROTATION.defaultValue
+                        )
+                        editingSettings.setBySettingsContext(
+                            BooleanSetting.BACKGROUND_MIRROR,
+                            BooleanSetting.BACKGROUND_MIRROR.defaultValue
+                        )
+                        settingsActivity.onSettingChanged()
+                        loadSettingsList()
+                    }
                 )
             )
         }

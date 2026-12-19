@@ -6,6 +6,7 @@
 
 #include <memory>
 #include <QWidget>
+#include "citra_qt/background.h"
 #include "common/common_types.h"
 
 namespace Settings {
@@ -18,6 +19,10 @@ enum class CheckState;
 
 namespace Ui {
 class ConfigureLayout;
+}
+
+namespace Layout {
+struct FramebufferLayout;
 }
 
 class ConfigureLayout : public QWidget {
@@ -40,5 +45,7 @@ private:
     std::unique_ptr<Ui::ConfigureLayout> ui;
     ConfigurationShared::CheckState swap_screen;
     ConfigurationShared::CheckState upright_screen;
-    QColor bg_color;
+    Layout::FramebufferLayout PreviewLayout() const;
+    void RefreshBackground();
+    Background::Options background;
 };

@@ -13,6 +13,7 @@
 #include "core/core.h"
 #include "core/core_timing.h"
 #include "input_common/main.h"
+#include "jni/background.h"
 #include "jni/emu_window/emu_window.h"
 #include "jni/id_cache.h"
 #include "jni/input_manager.h"
@@ -105,4 +106,8 @@ void EmuWindow_Android::MakeCurrent() {
 
 void EmuWindow_Android::DoneCurrent() {
     core_context->DoneCurrent();
+}
+
+std::shared_ptr<const Frontend::BackgroundImage> EmuWindow_Android::GetBackgroundImage() const {
+    return AndroidBackground::Current();
 }

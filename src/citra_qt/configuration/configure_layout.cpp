@@ -3,11 +3,15 @@
 // Refer to the misc/licenses/gplv2.txt file included.
 
 #include <QColorDialog>
+#include <QScreen>
 #include <QtGlobal>
 #include "citra_qt/configuration/configuration_shared.h"
+#include "citra_qt/configuration/configure_background.h"
 #include "citra_qt/configuration/configure_layout.h"
 #include "citra_qt/configuration/configure_layout_cycle.h"
+#include "citra_qt/uisettings.h"
 #include "common/settings.h"
+#include "core/frontend/framebuffer_layout.h"
 #include "ui_configure_layout.h"
 #ifdef ENABLE_OPENGL
 #include "video_core/renderer_opengl/post_processing_opengl.h"
@@ -99,18 +103,19 @@ ConfigureLayout::ConfigureLayout(QWidget* parent)
 #endif
 
     connect(ui->bg_button, &QPushButton::clicked, this, [this] {
-        ui->bg_button->setEnabled(false);
-        const QColor new_bg_color = QColorDialog::getColor(bg_color);
-        if (!new_bg_color.isValid()) {
-            ui->bg_button->setEnabled(true);
-            return;
+        const auto color = QColorDialog::getColor(background.color, this);
+        if (color.isValid()) {
+            background.color = color;
+            RefreshBackground();
         }
-        bg_color = new_bg_color;
-        QPixmap pixmap(ui->bg_button->size());
-        pixmap.fill(bg_color);
-        const QIcon color_icon(pixmap);
-        ui->bg_button->setIcon(color_icon);
-        ui->bg_button->setEnabled(true);
+    });
+
+    connect(ui->customize_background, &QPushButton::clicked, this, [this] {
+        ConfigureBackground dialog(this, background, PreviewLayout());
+        if (dialog.exec() == QDialog::Accepted) {
+            background = dialog.options;
+            RefreshBackground();
+        }
     });
 
     connect(ui->customize_layouts_to_cycle, &QPushButton::clicked, this, [this] {
@@ -160,17 +165,73 @@ void ConfigureLayout::SetConfiguration() {
         Settings::values.screen_bottom_leftright_padding.GetValue());
     ui->screen_bottom_topbottom_padding->setValue(
         Settings::values.screen_bottom_topbottom_padding.GetValue());
-    bg_color =
-        QColor::fromRgbF(Settings::values.bg_red.GetValue(), Settings::values.bg_green.GetValue(),
-                         Settings::values.bg_blue.GetValue());
-    QPixmap pixmap(ui->bg_button->size());
-    pixmap.fill(bg_color);
-    const QIcon color_icon(pixmap);
-    ui->bg_button->setIcon(color_icon);
+    background = UISettings::values.background;
+    RefreshBackground();
+}
+
+void ConfigureLayout::RefreshBackground() {
+    QPixmap swatch(24, 16);
+    swatch.fill(background.color);
+    ui->bg_button->setIcon(QIcon(swatch));
+    switch (background.mode) {
+    case Background::Mode::Solid:
+        ui->bg_label->setText(tr("Background (solid color)"));
+        break;
+    case Background::Mode::Gradient:
+        ui->bg_label->setText(tr("Background (gradient)"));
+        break;
+    case Background::Mode::Image:
+        ui->bg_label->setText(tr("Background (image)"));
+        break;
+    }
+}
+
+Layout::FramebufferLayout ConfigureLayout::PreviewLayout() const {
+    const auto size = screen()->size() * screen()->devicePixelRatio();
+    const u32 w = size.width(), h = size.height();
+    const bool swapped = ui->toggle_swap_screen->isChecked();
+    const bool upright = ui->toggle_upright_screen->isChecked();
+    switch (static_cast<Settings::LayoutOption>(ui->layout_combobox->currentIndex())) {
+    case Settings::LayoutOption::SingleScreen:
+        return Layout::SingleFrameLayout(w, h, swapped, upright);
+    case Settings::LayoutOption::SeparateWindows:
+        return Layout::SeparateWindowsLayout(w, h, false, upright);
+    case Settings::LayoutOption::LargeScreen:
+        return Layout::LargeFrameLayout(w, h, swapped, upright,
+                                        ui->large_screen_proportion->value(),
+                                        static_cast<Settings::SmallScreenPosition>(
+                                            ui->small_screen_position_combobox->currentIndex()));
+    case Settings::LayoutOption::SideScreen:
+        return Layout::LargeFrameLayout(w, h, swapped, upright, 1.f,
+                                        Settings::SmallScreenPosition::MiddleRight);
+    case Settings::LayoutOption::HybridScreen:
+        return Layout::HybridScreenLayout(w, h, swapped, upright);
+    case Settings::LayoutOption::CustomLayout: {
+        const u32 tx = ui->custom_top_x->value(), ty = ui->custom_top_y->value();
+        const u32 bx = ui->custom_bottom_x->value(), by = ui->custom_bottom_y->value();
+        Layout::FramebufferLayout layout{
+            upright ? h : w,
+            upright ? w : h,
+            true,
+            true,
+            {tx, ty, tx + ui->custom_top_width->value(), ty + ui->custom_top_height->value()},
+            {bx, by, bx + ui->custom_bottom_width->value(),
+             by + ui->custom_bottom_height->value()}};
+        if (swapped) {
+            std::swap(layout.top_screen, layout.bottom_screen);
+        }
+        (swapped ? layout.top_opacity : layout.bottom_opacity) =
+            ui->custom_second_layer_opacity->value() / 100.f;
+        return upright ? Layout::reverseLayout(layout) : layout;
+    }
+    default:
+        return Layout::DefaultFrameLayout(w, h, swapped, upright);
+    }
 }
 
 void ConfigureLayout::RetranslateUI() {
     ui->retranslateUi(this);
+    RefreshBackground();
 }
 
 void ConfigureLayout::ApplyConfiguration() {
@@ -201,9 +262,15 @@ void ConfigureLayout::ApplyConfiguration() {
     ConfigurationShared::ApplyPerGameSetting(&Settings::values.upright_screen,
                                              ui->toggle_upright_screen, upright_screen);
 
-    Settings::values.bg_red = static_cast<float>(bg_color.redF());
-    Settings::values.bg_green = static_cast<float>(bg_color.greenF());
-    Settings::values.bg_blue = static_cast<float>(bg_color.blueF());
+    if (Settings::IsConfiguringGlobal()) {
+        Settings::values.bg_red = static_cast<float>(background.color.redF());
+        Settings::values.bg_green = static_cast<float>(background.color.greenF());
+        Settings::values.bg_blue = static_cast<float>(background.color.blueF());
+        if (UISettings::values.background != background) {
+            UISettings::values.background = background;
+            background.Apply();
+        }
+    }
 }
 
 void ConfigureLayout::SetupPerGameUI() {

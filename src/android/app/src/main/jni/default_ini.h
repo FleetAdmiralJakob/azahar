@@ -276,6 +276,31 @@ static const char* android_config_default_file_content = (BOOST_HANA_STRING(R"(
 # 5: MMPX
 )") DECLARE_KEY(texture_filter) BOOST_HANA_STRING(R"(
 
+[Background]
+# Background type: 0 = solid color, 1 = gradient, 2 = image,
+#                  3 = Graphite Gold, 4 = Violet Circuit, 5 = Glacier
+)") DECLARE_KEY(background_mode) BOOST_HANA_STRING(R"(
+# Gradient end color components in the range 0.0-1.0
+)") DECLARE_KEY(background_end_red) BOOST_HANA_STRING(R"(
+)") DECLARE_KEY(background_end_green) BOOST_HANA_STRING(R"(
+)") DECLARE_KEY(background_end_blue) BOOST_HANA_STRING(R"(
+# Gradient angle in degrees
+)") DECLARE_KEY(background_angle) BOOST_HANA_STRING(R"(
+# Persisted content URI for the background image
+)") DECLARE_KEY(background_path) BOOST_HANA_STRING(R"(
+# Image sizing: 0 = fill, 1 = fit, 2 = stretch, 3 = original size, 4 = tile
+)") DECLARE_KEY(background_fit) BOOST_HANA_STRING(R"(
+# Image zoom and opacity percentages
+)") DECLARE_KEY(background_zoom) BOOST_HANA_STRING(R"(
+)") DECLARE_KEY(background_opacity) BOOST_HANA_STRING(R"(
+# Horizontal and vertical image offsets as percentages of the output size
+)") DECLARE_KEY(background_x) BOOST_HANA_STRING(R"(
+)") DECLARE_KEY(background_y) BOOST_HANA_STRING(R"(
+# Clockwise image rotation: 0 = 0, 1 = 90, 2 = 180, 3 = 270 degrees
+)") DECLARE_KEY(background_rotation) BOOST_HANA_STRING(R"(
+# Whether to mirror the image horizontally
+)") DECLARE_KEY(background_mirror) BOOST_HANA_STRING(R"(
+
 [Layout]
 # Layout for the screen inside the render window, landscape mode
 # 0: Original (screens vertically aligned)

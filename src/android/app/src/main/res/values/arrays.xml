@@ -707,4 +707,49 @@
         <item>1</item>
     </integer-array>
 
+    <string-array name="backgroundModes">
+        <item>@string/background_solid</item>
+        <item>@string/background_gradient</item>
+        <item>@string/background_image</item>
+        <item>@string/background_graphite</item>
+        <item>@string/background_violet</item>
+        <item>@string/background_glacier</item>
+    </string-array>
+    <integer-array name="backgroundModeValues">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+    </integer-array>
+
+    <string-array name="backgroundFits">
+        <item>@string/background_fill</item>
+        <item>@string/background_fit</item>
+        <item>@string/background_stretch</item>
+        <item>@string/background_original</item>
+        <item>@string/background_tile</item>
+    </string-array>
+    <integer-array name="backgroundFitValues">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+    </integer-array>
+
+    <string-array name="backgroundRotations">
+        <item>0°</item>
+        <item>90°</item>
+        <item>180°</item>
+        <item>270°</item>
+    </string-array>
+    <integer-array name="backgroundRotationValues">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+    </integer-array>
+
 </resources>

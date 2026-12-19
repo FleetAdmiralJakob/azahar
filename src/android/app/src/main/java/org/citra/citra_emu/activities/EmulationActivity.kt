@@ -33,6 +33,7 @@ import org.citra.citra_emu.camera.StillImageCameraHelper.onFilePickerResult
 import org.citra.citra_emu.contracts.OpenFileResultContract
 import org.citra.citra_emu.databinding.ActivityEmulationBinding
 import org.citra.citra_emu.dialogs.NetPlayDialog
+import org.citra.citra_emu.display.EmulationBackground
 import org.citra.citra_emu.display.ScreenAdjustmentUtil
 import org.citra.citra_emu.display.SecondaryDisplay
 import org.citra.citra_emu.features.input.GamepadEventHandler
@@ -44,6 +45,7 @@ import org.citra.citra_emu.features.settings.utils.SettingsFile
 import org.citra.citra_emu.fragments.EmulationFragment
 import org.citra.citra_emu.fragments.MessageDialogFragment
 import org.citra.citra_emu.model.Game
+import org.citra.citra_emu.overlay.InputOverlay
 import org.citra.citra_emu.ui.main.MainActivity
 import org.citra.citra_emu.utils.BuildUtil
 import org.citra.citra_emu.utils.CitraDirectoryUtils
@@ -241,6 +243,7 @@ class EmulationActivity : AppCompatActivity() {
                 )
             }
         }
+        EmulationBackground.apply(CitraSettings.activeSettings)
     }
 
     // On some devices, the system bars will not disappear on first boot or after some
@@ -305,6 +308,7 @@ class EmulationActivity : AppCompatActivity() {
         secondaryDisplayManager.releaseVD()
 
         if (isFinishing) {
+            EmulationBackground.clear()
             CitraSettings.activeSettings.changeToGlobalContext()
             processGame = null
             NativeLibrary.stopEmulation()
@@ -491,5 +495,12 @@ class EmulationActivity : AppCompatActivity() {
         private var instance: EmulationActivity? = null
         var processGame: Game? = null
         fun isRunning(): Boolean = instance?.isEmulationRunning ?: false
+
+        fun refreshBackground() {
+            val activity = instance ?: return
+            EmulationBackground.apply(CitraSettings.activeSettings)
+            // Settings can be committed after the emulation fragment has already resumed.
+            activity.findViewById<InputOverlay>(R.id.surface_input_overlay)?.refreshSkin()
+        }
     }
 }

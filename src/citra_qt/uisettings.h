@@ -13,6 +13,7 @@
 #include <QString>
 #include <QStringList>
 #include <QVector>
+#include "citra_qt/background.h"
 #include "citra_qt/setting_qkeys.h"
 #include "common/settings.h"
 
@@ -68,6 +69,7 @@ public:
 };
 
 struct Values {
+    Background::Options background;
     QByteArray geometry;
     QByteArray state;
 

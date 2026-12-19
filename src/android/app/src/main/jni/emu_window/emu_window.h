@@ -33,6 +33,8 @@ public:
 
     void DoneCurrent() override;
 
+    std::shared_ptr<const Frontend::BackgroundImage> GetBackgroundImage() const override;
+
     virtual void TryPresenting() {}
     virtual bool WaitForFrame(std::chrono::milliseconds timeout) {
         return false;

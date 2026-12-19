@@ -30,9 +30,11 @@ import kotlin.math.min
 import org.citra.citra_emu.CitraApplication
 import org.citra.citra_emu.NativeLibrary
 import org.citra.citra_emu.R
+import org.citra.citra_emu.display.HandheldSkin
 import org.citra.citra_emu.features.input.Hotkey
 import org.citra.citra_emu.features.settings.model.BooleanSetting
 import org.citra.citra_emu.features.settings.model.CitraSettings
+import org.citra.citra_emu.features.settings.model.IntSetting
 import org.citra.citra_emu.utils.ComboHelper
 import org.citra.citra_emu.utils.EmulationMenuSettings
 import org.citra.citra_emu.utils.TurboHelper
@@ -54,6 +56,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
     private var buttonBeingConfigured: InputOverlayDrawableButton? = null
     private var dpadBeingConfigured: InputOverlayDrawableDpad? = null
     private var joystickBeingConfigured: InputOverlayDrawableJoystick? = null
+    private var appliedSkin: HandheldSkin? = null
 
     // Stores the ID of the pointer that interacted with the 3DS touchscreen.
     private var touchscreenPointerId = -1
@@ -642,7 +645,12 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
         }
     }
 
+    fun refreshSkin() {
+        if (appliedSkin != selectedSkin()) refreshControls()
+    }
+
     fun refreshControls() {
+        appliedSkin = selectedSkin()
         // Remove all the overlay buttons from the HashSet.
         overlayButtons.clear()
         overlayDpads.clear()
@@ -1074,6 +1082,9 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
     override fun isInEditMode(): Boolean = isInEditMode
 
     companion object {
+        private fun selectedSkin() =
+            HandheldSkin.forMode(CitraSettings.activeSettings.get(IntSetting.BACKGROUND_MODE))
+
         private val preferences
             get() = PreferenceManager.getDefaultSharedPreferences(CitraApplication.appContext)
 
@@ -1086,6 +1097,19 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
          * @return The scaled [Bitmap]
          */
         private fun getBitmap(context: Context, drawableId: Int, scale: Float): Bitmap {
+            val bitmap = loadBitmap(context, drawableId, scale)
+            val skin = selectedSkin() ?: return bitmap
+            val faceButton = when (drawableId) {
+                R.drawable.button_a, R.drawable.button_a_pressed,
+                R.drawable.button_b, R.drawable.button_b_pressed,
+                R.drawable.button_x, R.drawable.button_x_pressed,
+                R.drawable.button_y, R.drawable.button_y_pressed -> true
+                else -> false
+            }
+            return skin.style(bitmap, faceButton)
+        }
+
+        private fun loadBitmap(context: Context, drawableId: Int, scale: Float): Bitmap {
             try {
                 val bitmap = BitmapFactory.decodeResource(context.resources, drawableId)
                 return resizeBitmap(context, bitmap, scale)

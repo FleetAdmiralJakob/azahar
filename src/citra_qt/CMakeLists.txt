@@ -15,6 +15,8 @@ add_library(citra_qt STATIC EXCLUDE_FROM_ALL
     applets/mii_selector.h
     applets/swkbd.cpp
     applets/swkbd.h
+    background.cpp
+    background.h
     bootmanager.cpp
     bootmanager.h
     compatibility_list.cpp
@@ -46,6 +48,8 @@ add_library(citra_qt STATIC EXCLUDE_FROM_ALL
     configuration/configure_enhancements.cpp
     configuration/configure_enhancements.h
     configuration/configure_enhancements.ui
+    configuration/configure_background.cpp
+    configuration/configure_background.h
     configuration/configure_layout.cpp
     configuration/configure_layout.h
     configuration/configure_layout.ui

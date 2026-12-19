@@ -94,6 +94,14 @@ enum class IntSetting(
         0
     ),
     ASPECT_RATIO(SettingKeys.aspect_ratio(), CitraSettings.SECTION_LAYOUT, 0),
+    BACKGROUND_MODE(SettingKeys.background_mode(), CitraSettings.SECTION_BACKGROUND, 0),
+    BACKGROUND_ANGLE(SettingKeys.background_angle(), CitraSettings.SECTION_BACKGROUND, 90),
+    BACKGROUND_FIT(SettingKeys.background_fit(), CitraSettings.SECTION_BACKGROUND, 0),
+    BACKGROUND_ZOOM(SettingKeys.background_zoom(), CitraSettings.SECTION_BACKGROUND, 100),
+    BACKGROUND_X(SettingKeys.background_x(), CitraSettings.SECTION_BACKGROUND, 0),
+    BACKGROUND_Y(SettingKeys.background_y(), CitraSettings.SECTION_BACKGROUND, 0),
+    BACKGROUND_OPACITY(SettingKeys.background_opacity(), CitraSettings.SECTION_BACKGROUND, 100),
+    BACKGROUND_ROTATION(SettingKeys.background_rotation(), CitraSettings.SECTION_BACKGROUND, 0),
     UPDATE_CHECK_CHANNEL(SettingKeys.update_check_channel(), CitraSettings.SECTION_MISC, 0);
 
     override fun valueFromString(string: String): Int? {
