@@ -6,6 +6,7 @@
 
 #include <chrono>
 #include <memory>
+#include <mutex>
 #include <vector>
 #include <EGL/egl.h>
 #include "core/frontend/emu_window.h"
@@ -63,6 +64,8 @@ protected:
 
     /// Destroys the graphics context
     virtual void DestroyContext() {}
+
+    std::mutex window_mutex;
 
 protected:
     ANativeWindow* render_window{};

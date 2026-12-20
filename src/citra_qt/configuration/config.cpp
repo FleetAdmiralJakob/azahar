@@ -302,6 +302,7 @@ void QtConfig::ReadAudioValues() {
     qt_config->beginGroup(QStringLiteral("Audio"));
 
     ReadGlobalSetting(Settings::values.audio_emulation);
+    ReadGlobalSetting(Settings::values.enable_dsp_lle_jit);
     ReadGlobalSetting(Settings::values.enable_audio_stretching);
     ReadGlobalSetting(Settings::values.enable_realtime_audio);
     ReadGlobalSetting(Settings::values.simulate_headphones_plugged);
@@ -731,6 +732,7 @@ void QtConfig::ReadRendererValues() {
     ReadGlobalSetting(Settings::values.async_presentation);
     ReadGlobalSetting(Settings::values.use_hw_shader);
     ReadGlobalSetting(Settings::values.shaders_accurate_mul);
+    ReadGlobalSetting(Settings::values.shaders_fast_precision);
     ReadGlobalSetting(Settings::values.use_disk_shader_cache);
     ReadGlobalSetting(Settings::values.use_vsync);
     ReadGlobalSetting(Settings::values.use_limit_frames_ahead_of_gpu);
@@ -973,6 +975,7 @@ void QtConfig::SaveAudioValues() {
     qt_config->beginGroup(QStringLiteral("Audio"));
 
     WriteGlobalSetting(Settings::values.audio_emulation);
+    WriteGlobalSetting(Settings::values.enable_dsp_lle_jit);
     WriteGlobalSetting(Settings::values.enable_audio_stretching);
     WriteGlobalSetting(Settings::values.enable_realtime_audio);
     WriteGlobalSetting(Settings::values.simulate_headphones_plugged);
@@ -1294,6 +1297,7 @@ void QtConfig::SaveRendererValues() {
     WriteGlobalSetting(Settings::values.async_presentation);
     WriteGlobalSetting(Settings::values.use_hw_shader);
     WriteGlobalSetting(Settings::values.shaders_accurate_mul);
+    WriteGlobalSetting(Settings::values.shaders_fast_precision);
     WriteGlobalSetting(Settings::values.use_disk_shader_cache);
     WriteGlobalSetting(Settings::values.use_vsync);
     WriteGlobalSetting(Settings::values.use_limit_frames_ahead_of_gpu);

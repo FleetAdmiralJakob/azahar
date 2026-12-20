@@ -100,6 +100,7 @@ void LogSettings() {
     log_setting("Renderer_PicaDebugging", values.pica_debugging.GetValue());
     log_setting("Renderer_UseHwShader", values.use_hw_shader.GetValue());
     log_setting("Renderer_ShadersAccurateMul", values.shaders_accurate_mul.GetValue());
+    log_setting("Renderer_ShadersFastPrecision", values.shaders_fast_precision.GetValue());
     log_setting("Renderer_UseShaderJit", values.use_shader_jit.GetValue());
     log_setting("Renderer_UseResolutionFactor", values.resolution_factor.GetValue());
     log_setting("Renderer_SampleCount", values.antialiasing.GetValue());
@@ -148,6 +149,7 @@ void LogSettings() {
 #endif
     log_setting("Audio_InputType", values.input_type.GetValue());
     log_setting("Audio_InputDevice", values.input_device.GetValue());
+    log_setting("Audio_EnableDspLleJit", values.enable_dsp_lle_jit.GetValue());
     log_setting("Audio_EnableAudioStretching", values.enable_audio_stretching.GetValue());
     log_setting("Audio_EnableRealtime", values.enable_realtime_audio.GetValue());
     using namespace Service::CAM;
@@ -206,6 +208,7 @@ void RestoreGlobalState(bool is_powered_on) {
 
     // Audio
     values.audio_emulation.SetGlobal(true);
+    values.enable_dsp_lle_jit.SetGlobal(true);
     values.enable_audio_stretching.SetGlobal(true);
     values.enable_realtime_audio.SetGlobal(true);
     values.volume.SetGlobal(true);
@@ -224,6 +227,7 @@ void RestoreGlobalState(bool is_powered_on) {
     values.use_hw_shader.SetGlobal(true);
     values.use_disk_shader_cache.SetGlobal(true);
     values.shaders_accurate_mul.SetGlobal(true);
+    values.shaders_fast_precision.SetGlobal(true);
     values.use_vsync.SetGlobal(true);
     values.use_skip_duplicate_frames.SetGlobal(true);
     values.use_limit_frames_ahead_of_gpu.SetGlobal(true);
