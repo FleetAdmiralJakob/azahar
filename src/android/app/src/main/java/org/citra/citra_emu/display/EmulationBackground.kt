@@ -51,9 +51,15 @@ object EmulationBackground {
     val cutoutBackground: LiveData<Bitmap?> = backdrop
     private val main = Handler(Looper.getMainLooper())
 
-    private fun publish(request: Long, image: Bitmap?) {
+    private val imageSkin = MutableLiveData<HandheldSkin?>()
+    val resolvedSkin: LiveData<HandheldSkin?> = imageSkin
+
+    private fun publish(request: Long, image: Bitmap?, skin: HandheldSkin? = null) {
         main.post {
-            if (generation.get() == request) backdrop.value = image
+            if (generation.get() == request) {
+                imageSkin.value = skin
+                backdrop.value = image
+            }
         }
     }
 
@@ -84,7 +90,7 @@ object EmulationBackground {
     fun apply(settings: CitraSettings) {
         // Take a consistent snapshot before handing settings to the worker thread.
         val options = Options(
-            settings.get(IntSetting.BACKGROUND_MODE).coerceIn(0, 5),
+            settings.get(IntSetting.BACKGROUND_MODE).coerceIn(0, HandheldSkin.IRIS.mode),
             colorFromSettings(
                 settings,
                 FloatSetting.BACKGROUND_RED,
@@ -118,7 +124,12 @@ object EmulationBackground {
                 return@execute
             }
             try {
-                val bitmap = if (options.mode == 1) {
+                val imported = options.mode == 2 && Iris.matches(options.path)
+                val iris = imported || options.mode == HandheldSkin.IRIS.mode
+                val stretch = iris || options.mode == 1
+                val bitmap = if (iris) {
+                    HandheldSkin.IRIS.wallpaper()
+                } else if (options.mode == 1) {
                     createGradient(options)
                 } else {
                     val decoded = HandheldSkin.forMode(options.mode)?.wallpaper()
@@ -130,16 +141,16 @@ object EmulationBackground {
                     transformed
                 }
                 try {
-                    val pixels = composite(bitmap, options, request)
+                    val pixels = composite(bitmap, options, request, iris)
                     if (generation.get() == request) {
                         NativeLibrary.setEmulationBackground(
                             pixels,
                             bitmap.width,
                             bitmap.height,
-                            if (options.mode == 1) 2 else options.fit,
-                            if (options.mode == 1) 1f else options.zoom,
-                            if (options.mode == 1) 0f else options.offsetX,
-                            if (options.mode == 1) 0f else options.offsetY
+                            if (stretch) 2 else options.fit,
+                            if (stretch) 1f else options.zoom,
+                            if (stretch) 0f else options.offsetX,
+                            if (stretch) 0f else options.offsetY
                         )
                     }
                 } finally {
@@ -256,7 +267,7 @@ object EmulationBackground {
         return bitmap
     }
 
-    private fun composite(bitmap: Bitmap, options: Options, request: Long): ByteBuffer {
+    private fun composite(bitmap: Bitmap, options: Options, request: Long, iris: Boolean): ByteBuffer {
         // Composite in Skia, including any transparency in the source image.
         val surface = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
         try {
@@ -279,6 +290,12 @@ object EmulationBackground {
                     rows[i] = rows[i].rotateLeft(8)
                 }
                 rgba.put(rows, 0, size)
+            }
+            if (iris) {
+                val edge = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+                edge.eraseColor(surface.getPixel(0, 0))
+                publish(request, edge, HandheldSkin.IRIS)
+                return output
             }
             // Keep a small independent copy for the area outside the native SurfaceView.
             val scale = minOf(1f, 768f / maxOf(surface.width, surface.height))

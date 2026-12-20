@@ -27,14 +27,22 @@ enum class HandheldSkin(
 ) {
     GRAPHITE(3, 0xff36383c.toInt(), 0xff0a0c11.toInt(), 0xffffce82.toInt(), 0xff29282c.toInt()),
     VIOLET(4, 0xff983dfe.toInt(), 0xff31096a.toInt(), 0xffedd7ff.toInt(), 0xff361b59.toInt()),
-    GLACIER(5, 0xffdbfff9.toInt(), 0xff70bad1.toInt(), 0xff143856.toInt(), 0xffe6fbff.toInt());
+    GLACIER(5, 0xffdbfff9.toInt(), 0xff70bad1.toInt(), 0xff143856.toInt(), 0xffe6fbff.toInt()),
+    IRIS(6, Iris.EDGE, Iris.EDGE, 0xfff9efff.toInt(), 0xff201338.toInt());
 
     companion object {
         fun forMode(mode: Int) = entries.firstOrNull { it.mode == mode }
     }
 
     /** Generate once when applying a skin. The center strip stays detailed in portrait mode. */
-    fun wallpaper(): Bitmap {
+    fun wallpaper(): Bitmap = when (this) {
+        IRIS -> Iris.shell()
+        GRAPHITE -> texturedShell(::drawBrushedMetal)
+        VIOLET -> texturedShell(::drawCircuit)
+        GLACIER -> texturedShell(::drawFacets)
+    }
+
+    private fun texturedShell(decorate: (Canvas, Paint) -> Unit): Bitmap {
         val surface = Bitmap.createBitmap(1536, 1536, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(surface)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -42,11 +50,7 @@ enum class HandheldSkin(
         canvas.drawPaint(paint)
         paint.shader = null
         paint.strokeCap = Paint.Cap.ROUND
-        when (this) {
-            GRAPHITE -> drawBrushedMetal(canvas, paint)
-            VIOLET -> drawCircuit(canvas, paint)
-            GLACIER -> drawFacets(canvas, paint)
-        }
+        decorate(canvas, paint)
 
         // Perforated speaker grilles, with an inset edge on each aperture.
         paint.style = Paint.Style.FILL

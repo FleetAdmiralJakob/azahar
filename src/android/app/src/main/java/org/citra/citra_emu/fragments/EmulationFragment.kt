@@ -63,6 +63,9 @@ import org.citra.citra_emu.databinding.DialogCheckboxBinding
 import org.citra.citra_emu.databinding.DialogSliderBinding
 import org.citra.citra_emu.databinding.FragmentEmulationBinding
 import org.citra.citra_emu.display.EmulationBackground
+import org.citra.citra_emu.display.HandheldSkin
+import org.citra.citra_emu.display.Iris
+import org.citra.citra_emu.overlay.InputOverlay
 import org.citra.citra_emu.display.PortraitScreenLayout
 import org.citra.citra_emu.display.ScreenAdjustmentUtil
 import org.citra.citra_emu.display.ScreenLayout
@@ -1361,7 +1364,7 @@ class EmulationFragment :
         sliderBinding.apply {
             slider.valueFrom = 0f
             slider.valueTo = 100f
-            slider.value = preferences.getInt("controlOpacity", 50).toFloat()
+            slider.value = preferences.getInt("controlOpacity", InputOverlay.defaultOpacity).toFloat()
             textValue.setText(slider.value.toInt().toString())
 
             textValue.addTextChangedListener(object : TextWatcher {
@@ -1402,7 +1405,7 @@ class EmulationFragment :
                 setControlOpacity(sliderBinding.slider.value.toInt())
             }
             .setNeutralButton(R.string.slider_default) { _: DialogInterface?, _: Int ->
-                setControlOpacity(50)
+                setControlOpacity(InputOverlay.defaultOpacity)
             }
             .show()
     }
@@ -1463,7 +1466,7 @@ class EmulationFragment :
     private fun resetInputOverlay() {
         resetAllScales()
         preferences.edit()
-            .putInt("controlOpacity", 50)
+            .remove("controlOpacity")
             .apply()
 
         val editor = preferences.edit()
@@ -1657,10 +1660,19 @@ class EmulationFragment :
     }
 
     private fun setInsets() {
+        EmulationBackground.resolvedSkin.observe(viewLifecycleOwner) {
+            binding.surfaceInputOverlay.refreshSkin()
+        }
         if (!activeSettings.get(BooleanSetting.EXPAND_TO_CUTOUT_AREA)) {
             // Keep gameplay clear of the camera while the artwork reaches the screen edge.
             EmulationBackground.cutoutBackground.observe(viewLifecycleOwner) { bitmap ->
-                binding.drawerLayout.background = bitmap?.let { BitmapDrawable(resources, it) }
+                binding.drawerLayout.background = if (
+                    bitmap != null && EmulationBackground.resolvedSkin.value == HandheldSkin.IRIS
+                ) {
+                    Iris.Bezel(binding.drawerLayout, bitmap.getPixel(0, 0))
+                } else {
+                    bitmap?.let { BitmapDrawable(resources, it) }
+                }
             }
             ViewCompat.setOnApplyWindowInsetsListener(binding.surfaceEmulation, applyCutoutInsets)
         }

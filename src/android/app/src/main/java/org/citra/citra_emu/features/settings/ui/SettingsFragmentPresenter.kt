@@ -1432,7 +1432,7 @@ class SettingsFragmentPresenter(
         setSectionTitle(R.string.preferences_background)
         val mode = editingSettings.get(IntSetting.BACKGROUND_MODE)
         val gradientEnabled = mode == 1
-        val imageEnabled = mode >= 2
+        val imageEnabled = mode in 2..5
 
         fun addColor(setting: FloatSetting, title: Int, enabled: Boolean = true) {
             sl.add(
@@ -1557,7 +1557,7 @@ class SettingsFragmentPresenter(
                     IntSetting.BACKGROUND_OPACITY.key,
                     IntSetting.BACKGROUND_OPACITY.defaultValue.toFloat(),
                     decimals = 0,
-                    isEnabled = imageEnabled
+                    isEnabled = mode >= 2
                 )
             )
             add(

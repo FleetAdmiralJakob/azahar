@@ -30,7 +30,9 @@ import kotlin.math.min
 import org.citra.citra_emu.CitraApplication
 import org.citra.citra_emu.NativeLibrary
 import org.citra.citra_emu.R
+import org.citra.citra_emu.display.EmulationBackground
 import org.citra.citra_emu.display.HandheldSkin
+import org.citra.citra_emu.display.Iris
 import org.citra.citra_emu.features.input.Hotkey
 import org.citra.citra_emu.features.settings.model.BooleanSetting
 import org.citra.citra_emu.features.settings.model.CitraSettings
@@ -1082,8 +1084,13 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
     override fun isInEditMode(): Boolean = isInEditMode
 
     companion object {
-        private fun selectedSkin() =
-            HandheldSkin.forMode(CitraSettings.activeSettings.get(IntSetting.BACKGROUND_MODE))
+        private fun selectedSkin(): HandheldSkin? {
+            val mode = CitraSettings.activeSettings.get(IntSetting.BACKGROUND_MODE)
+            return if (mode == 2) EmulationBackground.resolvedSkin.value else HandheldSkin.forMode(mode)
+        }
+
+        val defaultOpacity: Int
+            get() = if (selectedSkin() == HandheldSkin.IRIS) 94 else 50
 
         private val preferences
             get() = PreferenceManager.getDefaultSharedPreferences(CitraApplication.appContext)
@@ -1099,6 +1106,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
         private fun getBitmap(context: Context, drawableId: Int, scale: Float): Bitmap {
             val bitmap = loadBitmap(context, drawableId, scale)
             val skin = selectedSkin() ?: return bitmap
+            if (skin == HandheldSkin.IRIS) Iris.control(bitmap, drawableId)?.let { return it }
             val faceButton = when (drawableId) {
                 R.drawable.button_a, R.drawable.button_a_pressed,
                 R.drawable.button_b, R.drawable.button_b_pressed,
@@ -1218,7 +1226,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
             scale *= (preferences.getInt("controlScale-$buttonId", 50) + 50).toFloat()
             scale /= 100f
 
-            val opacity: Int = preferences.getInt("controlOpacity", 50) * 255 / 100
+            val opacity: Int = preferences.getInt("controlOpacity", defaultOpacity) * 255 / 100
 
             // Initialize the InputOverlayDrawableButton.
             val defaultStateBitmap = getBitmap(context, defaultResId, scale)
@@ -1291,7 +1299,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
 
             scale /= 100f
 
-            val opacity: Int = preferences.getInt("controlOpacity", 50) * 255 / 100
+            val opacity: Int = preferences.getInt("controlOpacity", defaultOpacity) * 255 / 100
 
             // Initialize the InputOverlayDrawableDpad.
             val defaultStateBitmap = getBitmap(context, defaultResId, scale)
@@ -1355,7 +1363,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
             scale *= (preferences.getInt("controlScale-$joystick", 50) + 50).toFloat()
             scale /= 100f
 
-            val opacity: Int = preferences.getInt("controlOpacity", 50) * 255 / 100
+            val opacity: Int = preferences.getInt("controlOpacity", defaultOpacity) * 255 / 100
 
             // Initialize the InputOverlayDrawableJoystick.
             val bitmapOuter = getBitmap(context, resOuter, scale)

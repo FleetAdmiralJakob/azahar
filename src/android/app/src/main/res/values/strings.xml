@@ -570,6 +570,7 @@
     <string name="background_graphite">Graphite Gold</string>
     <string name="background_violet">Violet Circuit</string>
     <string name="background_glacier">Glacier</string>
+    <string name="background_iris">Iris</string>
     <string name="background_type">Background Type</string>
     <string name="background_solid">Solid Color</string>
     <string name="background_gradient">Gradient</string>
