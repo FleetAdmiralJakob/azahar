@@ -17,6 +17,8 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.MutableLiveData
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.util.concurrent.Executors
@@ -45,8 +47,19 @@ object EmulationBackground {
     private val executor = Executors.newSingleThreadExecutor()
     private val generation = AtomicLong()
 
+    private val backdrop = MutableLiveData<Bitmap?>()
+    val cutoutBackground: LiveData<Bitmap?> = backdrop
+    private val main = Handler(Looper.getMainLooper())
+
+    private fun publish(request: Long, image: Bitmap?) {
+        main.post {
+            if (generation.get() == request) backdrop.value = image
+        }
+    }
+
     fun clear() {
         val request = generation.incrementAndGet()
+        publish(request, null)
         executor.execute {
             if (generation.get() == request) NativeLibrary.clearEmulationBackground()
         }
@@ -99,6 +112,9 @@ object EmulationBackground {
             if (generation.get() != request) return@execute
             if (options.mode == 0 || (options.mode == 2 && options.path.isEmpty())) {
                 NativeLibrary.clearEmulationBackground()
+                val solid = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+                solid.eraseColor(options.color)
+                publish(request, solid)
                 return@execute
             }
             try {
@@ -114,7 +130,7 @@ object EmulationBackground {
                     transformed
                 }
                 try {
-                    val pixels = composite(bitmap, options)
+                    val pixels = composite(bitmap, options, request)
                     if (generation.get() == request) {
                         NativeLibrary.setEmulationBackground(
                             pixels,
@@ -141,7 +157,8 @@ object EmulationBackground {
         Log.error("[EmulationBackground] Cannot apply background: ${error.message}")
         if (generation.get() == request) {
             NativeLibrary.clearEmulationBackground()
-            Handler(Looper.getMainLooper()).post {
+            publish(request, null)
+            main.post {
                 if (generation.get() == request) {
                     Toast.makeText(
                         CitraApplication.appContext,
@@ -239,7 +256,7 @@ object EmulationBackground {
         return bitmap
     }
 
-    private fun composite(bitmap: Bitmap, options: Options): ByteBuffer {
+    private fun composite(bitmap: Bitmap, options: Options, request: Long): ByteBuffer {
         // Composite in Skia, including any transparency in the source image.
         val surface = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
         try {
@@ -263,6 +280,18 @@ object EmulationBackground {
                 }
                 rgba.put(rows, 0, size)
             }
+            // Keep a small independent copy for the area outside the native SurfaceView.
+            val scale = minOf(1f, 768f / maxOf(surface.width, surface.height))
+            val preview = Bitmap.createBitmap(
+                (surface.width * scale).roundToInt().coerceAtLeast(1),
+                (surface.height * scale).roundToInt().coerceAtLeast(1),
+                Bitmap.Config.ARGB_8888
+            )
+            Canvas(preview).apply {
+                scale(preview.width.toFloat() / surface.width, preview.height.toFloat() / surface.height)
+                drawBitmap(surface, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG))
+            }
+            publish(request, preview)
             return output
         } finally {
             surface.recycle()

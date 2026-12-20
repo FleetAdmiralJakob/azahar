@@ -14,6 +14,7 @@ import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.os.BatteryManager
 import android.os.Build
+import android.graphics.drawable.BitmapDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -61,6 +62,7 @@ import org.citra.citra_emu.activities.EmulationActivity
 import org.citra.citra_emu.databinding.DialogCheckboxBinding
 import org.citra.citra_emu.databinding.DialogSliderBinding
 import org.citra.citra_emu.databinding.FragmentEmulationBinding
+import org.citra.citra_emu.display.EmulationBackground
 import org.citra.citra_emu.display.PortraitScreenLayout
 import org.citra.citra_emu.display.ScreenAdjustmentUtil
 import org.citra.citra_emu.display.ScreenLayout
@@ -1656,6 +1658,10 @@ class EmulationFragment :
 
     private fun setInsets() {
         if (!activeSettings.get(BooleanSetting.EXPAND_TO_CUTOUT_AREA)) {
+            // Keep gameplay clear of the camera while the artwork reaches the screen edge.
+            EmulationBackground.cutoutBackground.observe(viewLifecycleOwner) { bitmap ->
+                binding.drawerLayout.background = bitmap?.let { BitmapDrawable(resources, it) }
+            }
             ViewCompat.setOnApplyWindowInsetsListener(binding.surfaceEmulation, applyCutoutInsets)
         }
         ViewCompat.setOnApplyWindowInsetsListener(binding.surfaceInputOverlay, applyCutoutInsets)
