@@ -43,8 +43,11 @@ See the [Releases](https://github.com/FleetAdmiralJakob/azahar/releases/latest) 
 - `Azahar-Backgrounds-Windows.zip` — 64-bit Windows build (MXE) based on Azahar 2127.1.
 - `Azahar-Backgrounds-Android-arm64.apk` — debug build for arm64 Android devices.
 - Demo and evidence packs: `Azahar-Hintergruende.zip` (three preset backgrounds with setup notes),
-  `Azahar-Evidence.zip` (side-by-side comparison, original captures and test notes) and
-  `Azahar-Medien.zip` (posters and trailer).
+  `Azahar-Evidence.zip` (side-by-side comparison, Windows and Android captures, test notes and
+  pixel-check scripts) and `Azahar-Medien.zip` (desktop posters and trailer plus the mobile poster,
+  mobile clip and Android stills).
+- Mobile demo preview: `Azahar-Mobile-Demo.mp4` (31 s, 720 × 1616) and `Azahar-Mobile.png`
+  (three-panel poster) are also attached to the release.
 
 ## Demo
 
@@ -56,20 +59,53 @@ The comparison shows the same test scene with a solid black background (left) an
 *Tideway* background image (right). The handheld concepts are stylized renders for presenting the
 three preset directions; the buttons shown there are part of the wallpaper artwork.
 
+### Physical Android captures
+
+These are direct captures from a physical Pixel 9 running a debug build of the fork, not emulator
+or concept renders:
+
+![Android mobile demo poster](docs/android-mobile.png)
+
+The three-panel poster shows Violet Circuit live, Iris with a custom portrait layout, and Glacier
+live on the Pixel 9. More captures:
+
+- [Mobile demo clip](docs/android-mobile-demo.mp4) — 31 s, 720 × 1616, no audio.
+- [Violet Circuit live](docs/android-violet-circuit.png) — live Tideway frame.
+- [Glacier live](docs/android-glacier.png) — live Tideway frame.
+- [Iris custom layout](docs/android-iris-layout.png) — Iris image with the custom portrait layout.
+- [Glacier landscape](docs/android-landscape.png) — 2424 × 1080 landscape capture.
+
+The complete still set, raw capture, test settings and caveats are in `Azahar-Review/Android/`
+inside `Azahar-Evidence.zip`.
+
 ## Test status and limitations
 
 - **Windows:** built and tested under Vulkan and OpenGL. The Qt configuration dialog, background
   switching, screen positions and an internal screenshot capture were verified. The background
   placement tests in `src/tests/core/background.cpp` pass.
-- **Android:** the project compiles, the debug APK is signed and the JVM unit tests pass. Installation
-  and on-device gameplay were **not** verified with a physical device in this pass, so treat the
-  Android build as untested on hardware.
+- **Android:** the debug APK was installed and played on a physical Pixel 9 (`tokay`) running
+  Android 17 / API 37 (`arm64-v8a`, 1080 × 2424). Using an isolated test data path, the following
+  were verified: the Settings → Layout → Background screen; solid, gradient and image modes;
+  Violet Circuit and Glacier rendering with matching themed touch controls; Tideway running and
+  animating; switching from Violet Circuit to Glacier while emulation is running; Iris selection
+  through Android's DocumentsUI picker with persistence; a custom portrait layout with Iris; a
+  landscape capture at 2424 × 1080; and settings surviving a fresh launch. The JVM unit tests pass.
+- **Android caveats:** the APK is a debug build, not a production release-signed package. The Iris
+  artwork is 1080 × 2340 while the Pixel 9 display is 1080 × 2424, so Fill (crop) trims a small
+  amount at the edges. The supplied Iris/Pearl/Carbon PNGs are static artwork: painted buttons in
+  the image do not respond to touch, and Pearl/Carbon were not separately verified on Android.
+  Only Violet Circuit and Glacier automatically theme the existing touch overlay. Returning from
+  the home screen in the isolated test sometimes reloaded emulation and once stayed on
+  "Loading…"; force-stopping and launching again recovered with settings preserved. Results cover
+  one device, one Android version and one test scene.
 - Background settings are global on Windows and per-game capable on Android.
 - The handheld skins only restyle existing buttons; they do not move or add touch controls.
 - Still images are supported up to 64 megapixels and are scaled to fit a 4096 × 4096 texture.
   Animated images use a single frame. If the selected file cannot be read, Azahar falls back to the
   base color.
-- No emulator save or input behavior was changed by this fork.
+- No emulator save or input behavior was changed by this fork. Save reliability was **not** tested
+  in this pass, and the fork makes **no claim** to fix the earlier save-loss report on regular
+  Azahar.
 
 ## Building
 
