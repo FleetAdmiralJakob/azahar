@@ -45,6 +45,14 @@ enum class HandheldSkin(
     private fun texturedShell(decorate: (Canvas, Paint) -> Unit): Bitmap {
         val surface = Bitmap.createBitmap(1536, 1536, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(surface)
+        paintShell(canvas, decorate)
+        return surface
+    }
+
+    // The procedural artwork also extends outside the texture for the camera inset.
+    fun drawGlacier(canvas: Canvas) = paintShell(canvas, ::drawFacets)
+
+    private fun paintShell(canvas: Canvas, decorate: (Canvas, Paint) -> Unit) {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         paint.shader = RadialGradient(420f, 160f, 1700f, shell, shadow, Shader.TileMode.CLAMP)
         canvas.drawPaint(paint)
@@ -69,7 +77,6 @@ enum class HandheldSkin(
         paint.color = accent
         paint.alpha = 180
         canvas.drawRoundRect(743f, 1454f, 793f, 1462f, 4f, 4f, paint)
-        return surface
     }
 
     private fun drawBrushedMetal(canvas: Canvas, paint: Paint) {

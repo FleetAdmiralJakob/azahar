@@ -13,9 +13,13 @@ import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Shader
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.view.View
 import android.widget.Toast
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
@@ -47,25 +51,29 @@ object EmulationBackground {
     private val executor = Executors.newSingleThreadExecutor()
     private val generation = AtomicLong()
 
-    private val backdrop = MutableLiveData<Bitmap?>()
-    val cutoutBackground: LiveData<Bitmap?> = backdrop
+    private val backdrop = MutableLiveData<((View) -> Drawable)?>()
+    val cutoutBackground: LiveData<((View) -> Drawable)?> = backdrop
     private val main = Handler(Looper.getMainLooper())
 
     private val imageSkin = MutableLiveData<HandheldSkin?>()
     val resolvedSkin: LiveData<HandheldSkin?> = imageSkin
 
-    private fun publish(request: Long, image: Bitmap?, skin: HandheldSkin? = null) {
+    private fun publish(
+        request: Long,
+        skin: HandheldSkin? = null,
+        create: ((View) -> Drawable)? = null
+    ) {
         main.post {
             if (generation.get() == request) {
                 imageSkin.value = skin
-                backdrop.value = image
+                backdrop.value = create
             }
         }
     }
 
     fun clear() {
         val request = generation.incrementAndGet()
-        publish(request, null)
+        publish(request)
         executor.execute {
             if (generation.get() == request) NativeLibrary.clearEmulationBackground()
         }
@@ -85,6 +93,58 @@ object EmulationBackground {
         val rotation: Int,
         val mirror: Boolean
     )
+
+    /** Match BackgroundImage::Place in the inset SurfaceView's coordinate system.
+     * Continue the same facets past the texture edge instead of starting another image.
+     */
+    private class GlacierInset(
+        private val surface: View,
+        private val options: Options,
+        private val size: Float
+    ) : ColorDrawable(options.color) {
+        override fun draw(canvas: Canvas) {
+            val w = surface.width.toFloat()
+            val h = surface.height.toFloat()
+            if (w == 0f || h == 0f) return
+            val saved = canvas.save()
+            try {
+                if (!canvas.clipOutRect(surface.left, surface.top, surface.right, surface.bottom)) return
+                super.draw(canvas)
+                if (options.opacity == 0) return
+                val side = when (options.fit) {
+                    0 -> maxOf(w, h)
+                    1 -> minOf(w, h)
+                    else -> size
+                }
+                val sx = (if (options.fit == 2) w else side) * options.zoom / size
+                val sy = (if (options.fit == 2) h else side) * options.zoom / size
+                val cx = surface.left + w * (0.5f + options.offsetX)
+                val cy = surface.top + h * (0.5f + options.offsetY)
+                // Preserve letterboxing when the chosen fit or zoom leaves an edge uncovered.
+                val left = cx - size * sx / 2f
+                val top = cy - size * sy / 2f
+                val right = cx + size * sx / 2f
+                val bottom = cy + size * sy / 2f
+                if (!canvas.clipRect(
+                        if (left <= surface.left) 0f else left,
+                        if (top <= surface.top) 0f else top,
+                        if (right >= surface.right) bounds.width().toFloat() else right,
+                        if (bottom >= surface.bottom) bounds.height().toFloat() else bottom
+                    )
+                ) return
+                canvas.translate(cx, cy)
+                canvas.scale(if (options.mirror) -sx else sx, sy)
+                canvas.rotate(options.rotation * 90f)
+                canvas.translate(-size / 2f, -size / 2f)
+                if (options.opacity < 100) {
+                    canvas.saveLayerAlpha(null, (options.opacity * 255 + 50) / 100)
+                }
+                HandheldSkin.GLACIER.drawGlacier(canvas)
+            } finally {
+                canvas.restoreToCount(saved)
+            }
+        }
+    }
 
     @JvmStatic
     fun apply(settings: CitraSettings) {
@@ -118,9 +178,7 @@ object EmulationBackground {
             if (generation.get() != request) return@execute
             if (options.mode == 0 || (options.mode == 2 && options.path.isEmpty())) {
                 NativeLibrary.clearEmulationBackground()
-                val solid = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
-                solid.eraseColor(options.color)
-                publish(request, solid)
+                publish(request) { ColorDrawable(options.color) }
                 return@execute
             }
             try {
@@ -168,7 +226,7 @@ object EmulationBackground {
         Log.error("[EmulationBackground] Cannot apply background: ${error.message}")
         if (generation.get() == request) {
             NativeLibrary.clearEmulationBackground()
-            publish(request, null)
+            publish(request)
             main.post {
                 if (generation.get() == request) {
                     Toast.makeText(
@@ -292,9 +350,13 @@ object EmulationBackground {
                 rgba.put(rows, 0, size)
             }
             if (iris) {
-                val edge = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
-                edge.eraseColor(surface.getPixel(0, 0))
-                publish(request, edge, HandheldSkin.IRIS)
+                val edge = surface.getPixel(0, 0)
+                publish(request, HandheldSkin.IRIS) { Iris.Bezel(it, edge) }
+                return output
+            }
+            if (options.mode == HandheldSkin.GLACIER.mode && options.fit != 4) {
+                val size = surface.width.toFloat()
+                publish(request) { GlacierInset(it, options, size) }
                 return output
             }
             // Keep a small independent copy for the area outside the native SurfaceView.
@@ -308,7 +370,7 @@ object EmulationBackground {
                 scale(preview.width.toFloat() / surface.width, preview.height.toFloat() / surface.height)
                 drawBitmap(surface, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG))
             }
-            publish(request, preview)
+            publish(request) { BitmapDrawable(it.resources, preview) }
             return output
         } finally {
             surface.recycle()
