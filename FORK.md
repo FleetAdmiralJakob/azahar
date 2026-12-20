@@ -61,8 +61,10 @@ three preset directions; the buttons shown there are part of the wallpaper artwo
 
 ### Physical Android captures
 
-These are direct captures from a physical Pixel 9 running a debug build of the fork, not emulator
-or concept renders:
+The Android update in [5685d26](https://github.com/FleetAdmiralJakob/azahar/tree/5685d2671e5adc581985ab67d8096c6319ed993a)
+extends the background into the camera area. See `Android/Cutout/` in
+[Azahar-Evidence.zip](https://github.com/FleetAdmiralJakob/azahar/releases/download/v2127.1-backgrounds/Azahar-Evidence.zip)
+for current Pixel 9 screenshots. The poster, video and individual images below show the earlier build.
 
 ![Android mobile demo poster](docs/android-mobile.png)
 
@@ -75,7 +77,7 @@ live on the Pixel 9. More captures:
 - [Iris custom layout](docs/android-iris-layout.png) — Iris image with the custom portrait layout.
 - [Glacier landscape](docs/android-landscape.png) — 2424 × 1080 landscape capture.
 
-The complete still set, raw capture, test settings and caveats are in `Azahar-Review/Android/`
+The complete still set, raw capture, test settings and caveats are in `Android/`
 inside `Azahar-Evidence.zip`.
 
 ## Test status and limitations
@@ -83,21 +85,17 @@ inside `Azahar-Evidence.zip`.
 - **Windows:** built and tested under Vulkan and OpenGL. The Qt configuration dialog, background
   switching, screen positions and an internal screenshot capture were verified. The background
   placement tests in `src/tests/core/background.cpp` pass.
-- **Android:** the debug APK was installed and played on a physical Pixel 9 (`tokay`) running
-  Android 17 / API 37 (`arm64-v8a`, 1080 × 2424). Using an isolated test data path, the following
-  were verified: the Settings → Layout → Background screen; solid, gradient and image modes;
-  Violet Circuit and Glacier rendering with matching themed touch controls; Tideway running and
-  animating; switching from Violet Circuit to Glacier while emulation is running; Iris selection
-  through Android's DocumentsUI picker with persistence; a custom portrait layout with Iris; a
-  landscape capture at 2424 × 1080; and settings surviving a fresh launch. The JVM unit tests pass.
-- **Android caveats:** the APK is a debug build, not a production release-signed package. The Iris
-  artwork is 1080 × 2340 while the Pixel 9 display is 1080 × 2424, so Fill (crop) trims a small
-  amount at the edges. The supplied Iris/Pearl/Carbon PNGs are static artwork: painted buttons in
-  the image do not respond to touch, and Pearl/Carbon were not separately verified on Android.
-  Only Violet Circuit and Glacier automatically theme the existing touch overlay. Returning from
-  the home screen in the isolated test sometimes reloaded emulation and once stayed on
-  "Loading…"; force-stopping and launching again recovered with settings preserved. Results cover
-  one device, one Android version and one test scene.
+- **Android update (5685d26)** — Installed the debug APK on a physical Pixel 9 running Android 17
+  (API 37, arm64). All three presets and the Iris, Pearl and Carbon PNGs rendered in Tideway at
+  1080 × 2424. With gameplay inset, Iris and Glacier filled the previously black 173-pixel strip.
+  The camera area uses a scaled copy of the artwork, so borders or patterns can repeat at the join.
+  Other devices and landscape cutouts remain unverified on this build.
+- **Earlier Android tests** covered live switching, the image picker, custom placement, Glacier in
+  landscape and settings after restart. The current Android JVM task reported `NO-SOURCE`.
+- **Controls** — Graphite Gold, Violet Circuit and Glacier restyle the existing controls. The PNGs
+  are static artwork. Painted buttons can be offset from the touch targets. Fill can crop the edges.
+- **Resume** — Save in-game before leaving the app. In earlier testing, returning from Home
+  sometimes restarted emulation and once left it on “Loading…”. Save reliability remains untested.
 - Background settings are global on Windows and per-game capable on Android.
 - The handheld skins only restyle existing buttons; they do not move or add touch controls.
 - Still images are supported up to 64 megapixels and are scaled to fit a 4096 × 4096 texture.
@@ -113,8 +111,7 @@ The fork uses the normal Azahar build system:
 
 - **Windows desktop:** configure with CMake and build the `citra_meta` target (the executable is
   `azahar.exe`). Preset PNGs belong in a `Backgrounds/` directory next to the executable.
-- **Android:** run `./gradlew assembleVanillaDebug` in `src/android`. Unit tests run with
-  `./gradlew testDebugUnitTest`.
+- **Android:** run `./gradlew assembleVanillaDebug` in `src/android`.
 - **Core placement tests:** the `tests` target includes `core/background.cpp` (Catch2).
 
 ## Relationship to upstream
