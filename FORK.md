@@ -14,8 +14,8 @@ It is based on Azahar **2127.1** (commit `b354888`) and lives on the `custom-bac
 
 ## Features
 
-- **Background modes:** solid color, two-color gradient, image, and three built-in presets —
-  *Violet Circuit*, *Graphite Gold* and *Glacier*.
+- **Background modes:** solid color, two-color gradient, image, and three shared presets —
+  *Violet Circuit*, *Graphite Gold* and *Glacier*. Android also includes *Iris*.
 - **Image sizing:** Fill (crop), Fit (whole image), Stretch, Original size and Tile.
 - **Adjustments:** zoom (5–500 %), horizontal/vertical offset, opacity, 90° rotations, horizontal
   mirroring and reset.
@@ -47,7 +47,7 @@ See the [Releases](https://github.com/FleetAdmiralJakob/azahar/releases/latest) 
   pixel-check scripts) and `Azahar-Medien.zip` (desktop posters and trailer plus the mobile poster,
   mobile clip and Android stills).
 - Mobile demo preview: `Azahar-Mobile-Demo.mp4` (31 s, 720 × 1616) and `Azahar-Mobile.png`
-  (three-panel poster) are also attached to the release.
+  (current Iris screenshot) are also attached to the release.
 
 ## Demo
 
@@ -61,20 +61,19 @@ three preset directions; the buttons shown there are part of the wallpaper artwo
 
 ### Physical Android captures
 
-The Android update in [5685d26](https://github.com/FleetAdmiralJakob/azahar/tree/5685d2671e5adc581985ab67d8096c6319ed993a)
-extends the background into the camera area. See `Android/Cutout/` in
-[Azahar-Evidence.zip](https://github.com/FleetAdmiralJakob/azahar/releases/download/v2127.1-backgrounds/Azahar-Evidence.zip)
-for current Pixel 9 screenshots. The poster, video and individual images below show the earlier build.
+Choose **Settings → Layout → Background → Iris** on Android. The [native Iris skin](https://github.com/FleetAdmiralJakob/azahar/tree/967d2e05d8391c535680acf68bd0b7521173c4bb)
+draws the buttons on the actual touch controls. The original, unchanged Iris PNG from the download
+also activates this skin when the file provider reports its size. For edited images, select the preset
+directly. Iris fits the screen automatically and leaves the camera clear.
 
-![Android mobile demo poster](docs/android-mobile.png)
+<img src="docs/android-iris-layout.png" alt="Iris with a single set of touch controls on Pixel 9" width="340">
 
-The three-panel poster shows Violet Circuit live, Iris with a custom portrait layout, and Glacier
-live on the Pixel 9. More captures:
+See `Android/Iris/` in [Azahar-Evidence.zip](https://github.com/FleetAdmiralJakob/azahar/releases/download/v2127.1-backgrounds/Azahar-Evidence.zip)
+for the import check, standard layout and A-button press. The following captures predate native Iris.
 
 - [Mobile demo clip](docs/android-mobile-demo.mp4) — 31 s, 720 × 1616, no audio.
 - [Violet Circuit live](docs/android-violet-circuit.png) — live Tideway frame.
 - [Glacier live](docs/android-glacier.png) — live Tideway frame.
-- [Iris custom layout](docs/android-iris-layout.png) — Iris image with the custom portrait layout.
 - [Glacier landscape](docs/android-landscape.png) — 2424 × 1080 landscape capture.
 
 The complete still set, raw capture, test settings and caveats are in `Android/`
@@ -85,14 +84,14 @@ inside `Azahar-Evidence.zip`.
 - **Windows:** built and tested under Vulkan and OpenGL. The Qt configuration dialog, background
   switching, screen positions and an internal screenshot capture were verified. The background
   placement tests in `src/tests/core/background.cpp` pass.
-- **Android update (5685d26)** — Installed the debug APK on a physical Pixel 9 running Android 17
+- **Earlier Android update (5685d26)** — Installed the debug APK on a physical Pixel 9 running Android 17
   (API 37, arm64). All three presets and the Iris, Pearl and Carbon PNGs rendered in Tideway at
   1080 × 2424. With gameplay inset, Iris and Glacier filled the previously black 173-pixel strip.
   The camera area uses a scaled copy of the artwork, so borders or patterns can repeat at the join.
   Other devices and landscape cutouts remain unverified on this build.
 - **Earlier Android tests** covered live switching, the image picker, custom placement, Glacier in
   landscape and settings after restart. The current Android JVM task reported `NO-SOURCE`.
-- **Controls** — Graphite Gold, Violet Circuit and Glacier restyle the existing controls. The PNGs
+- **Controls** — Iris, Graphite Gold, Violet Circuit and Glacier restyle the existing controls. Pearl and Carbon
   are static artwork. Painted buttons can be offset from the touch targets. Fill can crop the edges.
 - **Resume** — Save in-game before leaving the app. In earlier testing, returning from Home
   sometimes restarted emulation and once left it on “Loading…”. Save reliability remains untested.
