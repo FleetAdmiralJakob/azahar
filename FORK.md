@@ -61,6 +61,12 @@ three preset directions; the buttons shown there are part of the wallpaper artwo
 
 ### Physical Android captures
 
+Glacier now draws the camera area and the game background at the same scale. The facets
+continue across the top edge of the game surface. Tile mode retains the earlier treatment.
+See `Android/Glacier/` in the evidence ZIP for the before and after captures.
+
+<img src="docs/android-glacier.png" alt="Glacier in portrait on Pixel 9" width="340">
+
 Choose **Settings → Layout → Background → Iris** on Android. The [native Iris skin](https://github.com/FleetAdmiralJakob/azahar/tree/967d2e05d8391c535680acf68bd0b7521173c4bb)
 draws the buttons on the actual touch controls. The original, unchanged Iris PNG from the download
 also activates this skin when the file provider reports its size. For edited images, select the preset
@@ -73,7 +79,6 @@ for the import check, standard layout and A-button press. The following captures
 
 - [Mobile demo clip](docs/android-mobile-demo.mp4) — 31 s, 720 × 1616, no audio.
 - [Violet Circuit live](docs/android-violet-circuit.png) — live Tideway frame.
-- [Glacier live](docs/android-glacier.png) — live Tideway frame.
 - [Glacier landscape](docs/android-landscape.png) — 2424 × 1080 landscape capture.
 
 The complete still set, raw capture, test settings and caveats are in `Android/`
@@ -87,7 +92,7 @@ inside `Azahar-Evidence.zip`.
 - **Earlier Android update (5685d26)** — Installed the debug APK on a physical Pixel 9 running Android 17
   (API 37, arm64). All three presets and the Iris, Pearl and Carbon PNGs rendered in Tideway at
   1080 × 2424. With gameplay inset, Iris and Glacier filled the previously black 173-pixel strip.
-  The camera area uses a scaled copy of the artwork, so borders or patterns can repeat at the join.
+  In that earlier build the camera area used a scaled copy, which could repeat parts of the artwork.
   Other devices and landscape cutouts remain unverified on this build.
 - **Earlier Android tests** covered live switching, the image picker, custom placement, Glacier in
   landscape and settings after restart. The current Android JVM task reported `NO-SOURCE`.
